@@ -80,6 +80,19 @@ jq -s '{format: "scan4reall-resultat", version: 1, tome: .[0].tome,
   textes: (map(.textes // []) | add)}' resultats/*.json > T01-resultat.json
 ```
 
+## Outils de la relecture du Tome 1
+
+Scripts écrits pendant la relecture du Tome 1, gardés dans `T01/outils/` (hors git, comme les photos). Chemins
+en dur vers `T01/` : à adapter pour un autre Tome.
+
+- `p.sh rang…` : affiche le `brut` de Pages ; `g.sh motif rang…` : cherche un motif (et les guillemets mal lus).
+- `crop.sh rang "extrait"` : recadre la photo autour de l'extrait (`$S/img/` : photos réduites à 1300 px).
+- `decisions.txt` (`C|rang ou *|de|vers`, `L|mot`) → `build_a.py relecture.json decisions.txt` : résultat de la
+  passe A, chaque Correction vérifiée sur sa Page. `candidats.py` : pré-tri des Mots suspects.
+- `fiche.py rang -` (JSON sur stdin : `corrections`, `remplacements` dans le `brut`, `note`) : fiche de passe B.
+- `simu.ts` (`npx vite-node`) : rejoue l'import et le nettoyage avec le code de la PWA, compte les Mots suspects
+  restants.
+
 ## Retour dans la PWA
 
 Écran Vérification, **Importer le résultat**. L'import fusionne sans rien supprimer :
