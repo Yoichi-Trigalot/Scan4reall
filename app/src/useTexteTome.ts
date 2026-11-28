@@ -12,13 +12,8 @@ import {
 } from './db'
 import { chargerDictionnaire } from './dictionnaire'
 import { nettoyer, type Connu } from './nettoyage'
-import { pagesOf, type Page } from './pages'
+import { pagesOf, texteValide, type Page } from './pages'
 import { appliquerCorrections } from './verification'
-
-/** A text still attached to the Capture its Rang pointed to at import (Rangs shift otherwise). */
-export function texteValide(t: TexteBrut | undefined, p: Page): t is TexteBrut {
-  return !!t && t.captureId === p.capture.id && t.cote === p.cote
-}
 
 /**
  * Everything derived from a Tome's OCR, computed in one place so the Page viewer and the

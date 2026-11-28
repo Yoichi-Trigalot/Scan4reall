@@ -1,5 +1,5 @@
 import { cleanForOcr } from './cleanForOcr'
-import type { Capture } from './db'
+import type { Capture, TexteBrut } from './db'
 
 /** One page of the book: one half of a Capture. Derived, never stored. */
 export type Page = { rang: number; cote: 'gauche' | 'droite'; capture: Capture }
@@ -11,6 +11,11 @@ export function pagesOf(captures: Capture[]): Page[] {
     { rang: 2 * i + 1, cote: 'gauche' as const, capture },
     { rang: 2 * i + 2, cote: 'droite' as const, capture },
   ])
+}
+
+/** A text still attached to the Capture its Rang pointed to at import (Rangs shift otherwise). */
+export function texteValide(t: TexteBrut | undefined, p: Page): t is TexteBrut {
+  return !!t && t.captureId === p.capture.id && t.cote === p.cote
 }
 
 /** File name shared with the OCR shortcut marker (ADR 0001): T01-R0042 */

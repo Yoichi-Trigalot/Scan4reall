@@ -15,8 +15,9 @@ import { fusionner, suggererChapitres } from './chapitres'
 import ChapitresSection from './ChapitresSection'
 import EpubView from './EpubView'
 import PageDetail from './PageDetail'
-import { pageName } from './pages'
-import { texteValide, useTexteTome } from './useTexteTome'
+import RelectureSection from './RelectureSection'
+import { pageName, texteValide } from './pages'
+import { useTexteTome } from './useTexteTome'
 import { listerSuspects, nomPropreProbable, pagesARevoir, type MotSuspect, type Occurrence } from './verification'
 
 type Props = { tomeId: string; navigate: (v: View) => void }
@@ -178,6 +179,19 @@ function Verification({ tome, serie, navigate }: { tome: Tome; serie: Serie; nav
           ))}
         </ul>
       </section>
+
+      <RelectureSection
+        serie={serie}
+        tome={tome}
+        pages={pages}
+        textes={textes}
+        nettoyage={nettoyage}
+        lexique={lexique}
+        corrections={corrections}
+        suspects={suspects}
+        aRevoir={aRevoir}
+        onChange={recharger}
+      />
 
       <EpubView serie={serie} tome={tome} nettoyage={nettoyage} chapitres={vuesChapitres} nbARevoir={aRevoir.length} />
 

@@ -3,9 +3,9 @@ import { putTexte, type Tome } from './db'
 import ExportView from './ExportView'
 import ImportView from './ImportView'
 import PageImage from './PageImage'
-import { pageName } from './pages'
+import { pageName, texteValide } from './pages'
 import TexteView from './TexteView'
-import { texteValide, useTexteTome } from './useTexteTome'
+import { useTexteTome } from './useTexteTome'
 
 // `nbCaptures` only serves to reload when Captures are added or removed
 type Props = { tome: Tome; nbCaptures: number }
