@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import type { Tome } from './db'
+import { pluriel } from './format'
 import { pageFile, pageName, type Page } from './pages'
+import { Aide, Erreur, TitreSection } from './ui'
 
 // ~75 MB of JPEG per batch: a whole Tome (~450 MB) at once risks Safari running out of memory.
 // Batches are safe because the PWA matches OCR text to Pages by marker, not by file.
 const LOT_SIZE = 50
 
-type Props = { tome: Tome; pages: Page[] }
+type Props = { n: number; tome: Tome; pages: Page[] }
 
 type Prepared = { lot: number; files: File[] }
 
-export default function ExportView({ tome, pages }: Props) {
+export default function ExportView({ n, tome, pages }: Props) {
   const [prepared, setPrepared] = useState<Prepared>()
   const [progress, setProgress] = useState('')
   const [shared, setShared] = useState<Set<number>>(new Set())
@@ -60,35 +62,45 @@ export default function ExportView({ tome, pages }: Props) {
   }
 
   return (
-    <div className="export">
-      <h2>Envoyer au raccourci OCR</h2>
-      <label className="toggle export-option">
-        <input
-          type="checkbox"
-          checked={nettoyer}
-          onChange={(e) => {
-            setNettoyer(e.target.checked)
-            setPrepared(undefined)
-          }}
-        />
-        Nettoyer la transparence
-      </label>
-      <ul className="list">
+    <section>
+      <TitreSection n={n} aside={lots.length > 1 ? pluriel(lots.length, 'lot') : undefined}>
+        Envoyer au raccourci OCR
+      </TitreSection>
+      <ul className="y-list">
+        <li className="y-row">
+          <label className="y-grow" htmlFor="nettoyer-transparence">
+            Nettoyer la transparence
+          </label>
+          <input
+            id="nettoyer-transparence"
+            type="checkbox"
+            className="y-switch"
+            checked={nettoyer}
+            onChange={(e) => {
+              setNettoyer(e.target.checked)
+              setPrepared(undefined)
+            }}
+          />
+        </li>
         {lots.map((lot, i) => {
           const first = pageName(tome.numero, lot[0].rang)
           const last = pageName(tome.numero, lot.at(-1)!.rang)
           const isPrepared = prepared?.lot === i
           return (
-            <li key={i} className="lot">
-              <span>
-                {lots.length > 1 && <strong>Lot {i + 1} · </strong>}
-                {first} → {last}
-                {shared.has(i) && <span className="muted small"> · envoyé</span>}
+            <li key={i} className="y-row">
+              <span className="y-grow">
+                {lots.length > 1 && <span>Lot {i + 1} </span>}
+                <span className="y-meta">
+                  {first} → {last}
+                </span>
               </span>
+              {shared.has(i) && !isPrepared && <span className="y-badge y-badge--ink">Envoyé</span>}
               {isPrepared ? (
-                <button className="primary" onClick={share}>Partager</button>
+                <button className="y-btn y-btn--ink" onClick={share}>
+                  Partager
+                </button>
               ) : (
-                <button onClick={() => prepare(i)} disabled={!!progress}>
+                <button className="y-btn" onClick={() => prepare(i)} disabled={!!progress}>
                   {shared.has(i) ? 'Refaire' : 'Préparer'}
                 </button>
               )}
@@ -96,13 +108,9 @@ export default function ExportView({ tome, pages }: Props) {
           )
         })}
       </ul>
-      {progress && <p className="muted small">{progress}</p>}
-      {prepared && (
-        <p className="muted small">
-          {prepared.files.length} Pages prêtes : touche Partager, puis choisis le raccourci.
-        </p>
-      )}
-      {error && <p className="error">{error}</p>}
-    </div>
+      {progress && <Aide>{progress}</Aide>}
+      {prepared && <Aide>{pluriel(prepared.files.length, 'Page prête', 'Pages prêtes')} : Partager, puis choisir le raccourci.</Aide>}
+      {error && <Erreur>{error}</Erreur>}
+    </section>
   )
 }

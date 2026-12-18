@@ -1,3 +1,4 @@
+import { CaretRight } from '@phosphor-icons/react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { OnDeleted, View } from './App'
 import LexiqueSection from './LexiqueSection'
@@ -13,10 +14,14 @@ import {
   type Session,
   type Tome,
 } from './db'
+import { pluriel } from './format'
+import { Erreur, Retour, TitreEcran, TitreSection } from './ui'
+import { useConfirmer } from './confirmer'
 
 type Props = { serieId: string; navigate: (v: View) => void; onDeleted: OnDeleted }
 
 export default function SerieScreen({ serieId, navigate, onDeleted }: Props) {
+  const confirmer = useConfirmer()
   const [serie, setSerie] = useState<Serie>()
   const [tomes, setTomes] = useState<Tome[]>([])
   const [sessions, setSessions] = useState<Map<string, Session>>(new Map())
@@ -71,9 +76,16 @@ export default function SerieScreen({ serieId, navigate, onDeleted }: Props) {
     let nbCaptures = 0
     for (const t of tomes) nbCaptures += await countCaptures(t.id)
     const detail =
-      (n === 0 ? '' : ` et ses ${n} tome${n > 1 ? 's' : ''}`) +
-      (nbCaptures === 0 ? '' : ` (${nbCaptures} Capture${nbCaptures > 1 ? 's' : ''})`)
-    if (!confirm(`Supprimer la série « ${serie.titre} »${detail} ?`)) return
+      (n === 0 ? '' : `Ses ${pluriel(n, 'tome')}`) +
+      (nbCaptures === 0 ? '' : ` et ${pluriel(nbCaptures, 'Capture')}`) +
+      (n === 0 ? '' : ' partent avec elle.')
+    const ok = await confirmer({
+      titre: `Supprimer « ${serie.titre} » ?`,
+      message: `${detail} Annulation possible pendant 10 secondes.`.trim(),
+      action: 'Supprimer',
+      danger: true,
+    })
+    if (!ok) return
     const snapshot = await deleteSerie(serieId)
     onDeleted(`Série « ${serie.titre} » supprimée`, snapshot, { kind: 'serie', serieId })
     navigate({ kind: 'home' })
@@ -81,65 +93,82 @@ export default function SerieScreen({ serieId, navigate, onDeleted }: Props) {
 
   if (!serie) return null
 
+  const inchangee = nouveauTitre.trim() === serie.titre && auteur.trim() === (serie.auteur ?? '')
+
   return (
     <>
-      <button className="back" onClick={() => navigate({ kind: 'home' })}>‹ Séries</button>
-      <h1>{serie.titre}</h1>
+      <Retour label="Séries" onClick={() => navigate({ kind: 'home' })} />
+      <TitreEcran sousTitre={serie.auteur}>{serie.titre}</TitreEcran>
 
       <section>
-        <h2>Tomes</h2>
-        {tomes.length === 0 ? (
-          <p className="muted">Aucun tome pour l'instant.</p>
-        ) : (
-          <ul className="list">
+        <TitreSection n={1} aside={tomes.length > 0 ? tomes.length : undefined}>
+          Tomes
+        </TitreSection>
+        {tomes.length > 0 && (
+          <ul className="y-list">
             {tomes.map((t) => {
               const session = sessions.get(t.id)
               return (
                 <li key={t.id}>
-                  <button onClick={() => navigate({ kind: 'session', tomeId: t.id })}>
-                    Tome {t.numero}
-                    {t.titre && ` — ${t.titre}`}
-                    <span className="muted">
-                      {!session ? 'Démarrer' : session.etat === 'en_cours' ? 'Reprendre' : 'Terminée'}
+                  <button className="ligne-lien" onClick={() => navigate({ kind: 'session', tomeId: t.id })}>
+                    <span className="y-grow">
+                      <span>Tome {t.numero}</span>
+                      {t.titre && <span className="secondaire">{t.titre}</span>}
                     </span>
+                    {session?.etat === 'en_cours' && <span className="y-badge">En cours</span>}
+                    {session && session.etat !== 'en_cours' && <span className="y-badge y-badge--ink">Terminée</span>}
+                    <CaretRight weight="light" aria-hidden />
                   </button>
                 </li>
               )
             })}
           </ul>
         )}
-        <form onSubmit={onCreate} className="row">
-          <input
-            value={numero}
-            onChange={(e) => setNumero(e.target.value)}
-            inputMode="numeric"
-            aria-label="Numéro du tome"
-            className="narrow"
-          />
-          <input value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Titre (facultatif)" />
-          <button type="submit" className="primary">Ajouter</button>
-        </form>
-        {erreur && <p className="error">{erreur}</p>}
-      </section>
-
-      <LexiqueSection serie={serie} />
-
-      <section>
-        <h2>Modifier la série</h2>
-        <form onSubmit={onRename} className="serie-form">
-          <input value={nouveauTitre} onChange={(e) => setNouveauTitre(e.target.value)} aria-label="Titre de la série" />
-          <input value={auteur} onChange={(e) => setAuteur(e.target.value)} placeholder="Auteur (pour l’EPUB)" />
-          <button
-            type="submit"
-            className="primary"
-            disabled={
-              !nouveauTitre.trim() || (nouveauTitre.trim() === serie.titre && auteur.trim() === (serie.auteur ?? ''))
-            }
-          >
-            Enregistrer
+        <form onSubmit={onCreate} className="form-ligne">
+          <label className="y-fieldset etroit">
+            <span className="y-label">Tome</span>
+            <input
+              className="y-field y-field--num"
+              value={numero}
+              onChange={(e) => setNumero(e.target.value)}
+              inputMode="numeric"
+              aria-invalid={erreur ? true : undefined}
+            />
+          </label>
+          <label className="y-fieldset">
+            <span className="y-label">Titre (facultatif)</span>
+            <input className="y-field" value={titre} onChange={(e) => setTitre(e.target.value)} />
+          </label>
+          <button type="submit" className="y-btn y-btn--ink">
+            Ajouter
           </button>
         </form>
-        <button className="danger" onClick={onDelete}>Supprimer la série</button>
+        {erreur && <Erreur>{erreur}</Erreur>}
+      </section>
+
+      <LexiqueSection n={2} serie={serie} />
+
+      <section>
+        <TitreSection n={3}>Modifier la série</TitreSection>
+        <form onSubmit={onRename} className="y-card formulaire">
+          <label className="y-fieldset">
+            <span className="y-label">Titre</span>
+            <input className="y-field" value={nouveauTitre} onChange={(e) => setNouveauTitre(e.target.value)} />
+          </label>
+          <label className="y-fieldset">
+            <span className="y-label">Auteur</span>
+            <input className="y-field" value={auteur} onChange={(e) => setAuteur(e.target.value)} />
+            <span className="y-hint">Repris dans l’EPUB.</span>
+          </label>
+          <div className="actions">
+            <button type="submit" className="y-btn y-btn--ink" disabled={!nouveauTitre.trim() || inchangee}>
+              Enregistrer
+            </button>
+            <button type="button" className="y-btn y-btn--danger" onClick={onDelete}>
+              Supprimer la série
+            </button>
+          </div>
+        </form>
       </section>
     </>
   )

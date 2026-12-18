@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { ajouterAuLexique, getLexique, type Serie } from './db'
+import { pluriel } from './format'
 import { lexiqueDepuisJson, lexiqueVersJson } from './lexiqueFichier'
+import { Aide, Erreur, TitreSection } from './ui'
 
-export default function LexiqueSection({ serie }: { serie: Serie }) {
+export default function LexiqueSection({ n, serie }: { n: number; serie: Serie }) {
   const [mots, setMots] = useState<string[]>([])
   const [message, setMessage] = useState('')
   const [erreur, setErreur] = useState('')
@@ -43,7 +45,8 @@ export default function LexiqueSection({ serie }: { serie: Serie }) {
       await ajouterAuLexique(serie.id, importes)
       await charger()
       const nouveaux = importes.filter((m) => !avant.has(m)).length
-      setMessage(`${nouveaux} mot${nouveaux > 1 ? 's' : ''} ajouté${nouveaux > 1 ? 's' : ''}, ${importes.length - nouveaux} déjà présent${importes.length - nouveaux > 1 ? 's' : ''}.`)
+      const deja = importes.length - nouveaux
+      setMessage(`${pluriel(nouveaux, 'mot ajouté', 'mots ajoutés')}, ${pluriel(deja, 'déjà présent', 'déjà présents')}.`)
     } catch (err) {
       setErreur((err as Error).message)
     }
@@ -51,29 +54,33 @@ export default function LexiqueSection({ serie }: { serie: Serie }) {
 
   return (
     <section>
-      <h2>Lexique · {mots.length} mots</h2>
-      <p className="muted small">
-        Les noms validés pour toute la série. Sauvegarde-le dans Fichiers ou iCloud Drive : il ne vit sinon que dans
-        cet iPhone.
-      </p>
-      <div className="actions">
-        <button onClick={exporter} disabled={mots.length === 0}>
-          Sauvegarder le Lexique
-        </button>
-        <label className="file-button secondary">
-          Restaurer depuis un fichier
-          <input type="file" accept=".json,application/json" onChange={importer} />
-        </label>
-      </div>
-      {lien && (
-        <p className="small">
-          <a href={lien.url} download={lien.nom}>
-            Télécharger {lien.nom}
-          </a>
+      <TitreSection n={n} aside={pluriel(mots.length, 'mot')}>
+        Lexique
+      </TitreSection>
+      <div className="y-card formulaire">
+        <p className="secondaire y-muted">
+          Les noms validés pour toute la série. À sauvegarder dans Fichiers ou iCloud Drive : sinon il ne vit que dans
+          cet iPhone.
         </p>
-      )}
-      {message && <p className="muted small">{message}</p>}
-      {erreur && <p className="error">{erreur}</p>}
+        <div className="actions">
+          <button className="y-btn" onClick={exporter} disabled={mots.length === 0}>
+            Sauvegarder
+          </button>
+          <label className="y-btn">
+            Restaurer depuis un fichier
+            <input type="file" accept=".json,application/json" onChange={importer} />
+          </label>
+        </div>
+        {lien && (
+          <p className="secondaire">
+            <a href={lien.url} download={lien.nom}>
+              Télécharger {lien.nom}
+            </a>
+          </p>
+        )}
+        {message && <Aide>{message}</Aide>}
+        {erreur && <Erreur>{erreur}</Erreur>}
+      </div>
     </section>
   )
 }

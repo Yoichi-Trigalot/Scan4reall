@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { CaretDown } from '@phosphor-icons/react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { addCapture, type Capture } from './db'
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type CaptureSettings } from './captureSettings'
+import { nombre } from './format'
+import { Erreur } from './ui'
 
 type Props = { tomeId: string; onCaptured: (c: Capture) => void }
 
@@ -147,81 +150,89 @@ export default function CaptureView({ tomeId, onCaptured }: Props) {
     saveSettings(next)
   }
 
+  const champ = (label: string, cle: keyof CaptureSettings, step: number) => (
+    <label className="y-fieldset">
+      <span className="y-label">{label}</span>
+      <input
+        className="y-field y-field--num"
+        type="number"
+        inputMode="decimal"
+        step={step}
+        value={settings[cle]}
+        onChange={(e) => updateSettings({ [cle]: Number(e.target.value) })}
+      />
+    </label>
+  )
+
   return (
-    <section className="capture">
+    <>
       <div className="viewer">
         <video ref={videoRef} playsInline muted />
         {running && <div className="crease" />}
         {!running && (
-          <button className="primary viewer-start" onClick={start}>
+          <button className="y-btn y-btn--l viewer-start" onClick={start}>
             Démarrer la caméra
           </button>
         )}
       </div>
 
       {running && (
-        <>
-          <div className="row capture-controls">
-            <button className="primary" onClick={() => captureRef.current()}>Capturer</button>
-            <label className="toggle">
-              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        <div className="y-card hero">
+          <div className="capture-controls">
+            <label className="bascule">
+              <input type="checkbox" className="y-switch" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
               Capture auto
             </label>
-            <button onClick={() => setRunning(false)}>Arrêter</button>
+            <button className="y-btn y-btn--l" onClick={() => setRunning(false)}>
+              Arrêter
+            </button>
+            <button className="y-btn y-btn--ink y-btn--l" onClick={() => captureRef.current()}>
+              Capturer
+            </button>
           </div>
-          <div className={`meter ${diff < settings.seuilStable ? 'still' : ''}`}>
-            <div style={{ transform: `scaleX(${Math.min(1, diff / 25)})` }} />
+          <div
+            className={`y-gauge direct ${diff < settings.seuilStable ? '' : 'y-gauge--half'}`}
+            style={{ '--value': `${Math.min(100, (diff / 25) * 100)}%` } as CSSProperties}
+          >
+            <i />
           </div>
-          <p className="muted small">
-            Mouvement {diff.toFixed(1)} · {armed ? 'prêt à capturer' : 'en attente de mouvement'}
-          </p>
-        </>
+          <div className="y-gauge-meta">
+            <span>Mouvement {nombre(diff, 1)}</span>
+            <span>{armed ? 'Prêt à capturer' : 'En attente de mouvement'}</span>
+          </div>
+        </div>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && <Erreur>{error}</Erreur>}
 
-      <details className="settings">
-        <summary>Réglages capture</summary>
-        <label>
-          Seuil mouvement
-          <input
-            type="number"
-            step="1"
-            value={settings.seuilMouvement}
-            onChange={(e) => updateSettings({ seuilMouvement: Number(e.target.value) })}
-          />
-        </label>
-        <label>
-          Seuil stable
-          <input
-            type="number"
-            step="0.5"
-            value={settings.seuilStable}
-            onChange={(e) => updateSettings({ seuilStable: Number(e.target.value) })}
-          />
-        </label>
-        <label>
-          Stable (ms)
-          <input
-            type="number"
-            step="100"
-            value={settings.stableMs}
-            onChange={(e) => updateSettings({ stableMs: Number(e.target.value) })}
-          />
-        </label>
-        <p className="muted small">
-          Mouvement actuel : {running ? diff.toFixed(1) : '—'}. Au repos il doit rester sous le seuil stable, en
-          tournant une page il doit dépasser le seuil mouvement.
-        </p>
-        <button
-          onClick={() => {
-            setSettings(DEFAULT_SETTINGS)
-            saveSettings(DEFAULT_SETTINGS)
-          }}
-        >
-          Valeurs par défaut
-        </button>
+      <details className="y-card repli">
+        <summary>
+          Réglages de capture
+          <CaretDown weight="light" aria-hidden />
+        </summary>
+        <div className="repli-corps">
+          <div className="reglages">
+            {champ('Seuil mouvement', 'seuilMouvement', 1)}
+            {champ('Seuil stable', 'seuilStable', 0.5)}
+            {champ('Stable (ms)', 'stableMs', 100)}
+          </div>
+          <p className="y-hint">
+            Mouvement actuel : {running ? nombre(diff, 1) : '—'}. Au repos, il doit rester sous le seuil stable ; en
+            tournant une page, il doit dépasser le seuil mouvement.
+          </p>
+          <div className="actions">
+            <button
+              className="y-link"
+              onClick={() => {
+                setSettings(DEFAULT_SETTINGS)
+                saveSettings(DEFAULT_SETTINGS)
+              }}
+            >
+              Valeurs par défaut
+            </button>
+          </div>
+        </div>
       </details>
-    </section>
+    </>
   )
 }
 

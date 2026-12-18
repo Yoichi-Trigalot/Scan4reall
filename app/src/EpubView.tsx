@@ -3,10 +3,11 @@ import type { ChapitreVue } from './chapitres'
 import type { Serie, Tome } from './db'
 import { completerFolios, construireEpub, planEpub, titreLivre } from './epub'
 import type { Nettoyage } from './nettoyage'
+import { Aide, Erreur, Fleche, Note, TitreSection } from './ui'
 
-type Props = { serie: Serie; tome: Tome; nettoyage?: Nettoyage; chapitres: ChapitreVue[]; nbARevoir: number }
+type Props = { n: number; serie: Serie; tome: Tome; nettoyage?: Nettoyage; chapitres: ChapitreVue[]; nbARevoir: number }
 
-export default function EpubView({ serie, tome, nettoyage, chapitres, nbARevoir }: Props) {
+export default function EpubView({ n, serie, tome, nettoyage, chapitres, nbARevoir }: Props) {
   const [fichier, setFichier] = useState<File>()
   const [lien, setLien] = useState('')
   const [erreur, setErreur] = useState('')
@@ -53,42 +54,41 @@ export default function EpubView({ serie, tome, nettoyage, chapitres, nbARevoir 
 
   return (
     <section>
-      <h2>EPUB</h2>
+      <TitreSection n={n}>EPUB</TitreSection>
       {confirmes === 0 && (
-        <p className="warning small">
+        <Note>
           Aucun chapitre confirmé : le livre sera d’un seul tenant, sans table des matières, pages liminaires comprises.
-        </p>
+        </Note>
       )}
       {aConfirmer > 0 && (
-        <p className="warning small">
+        <Note>
           {aConfirmer} titre{aConfirmer > 1 ? 's' : ''} à confirmer : non confirmés, ils restent du texte et ne sont pas
           dans la table des matières.
-        </p>
+        </Note>
       )}
       {nbARevoir > 0 && (
-        <p className="muted small">
-          {nbARevoir} Page{nbARevoir > 1 ? 's' : ''} à revoir : tu peux générer quand même et régénérer plus tard.
-        </p>
+        <Aide>
+          {nbARevoir} Page{nbARevoir > 1 ? 's' : ''} à revoir : génération possible quand même, à refaire plus tard.
+        </Aide>
       )}
-      <div className="actions">
-        {!fichier ? (
-          <button className="primary" onClick={preparer} disabled={!nettoyage}>
-            Préparer l’EPUB
-          </button>
-        ) : (
-          <button className="primary" onClick={partager}>
-            Partager « {fichier.name} »
-          </button>
-        )}
-      </div>
+      {!fichier ? (
+        <button className="y-btn y-btn--primary y-btn--wide" onClick={preparer} disabled={!nettoyage}>
+          Préparer l’EPUB <Fleche />
+        </button>
+      ) : (
+        <button className="y-btn y-btn--primary y-btn--wide" onClick={partager}>
+          Partager l’EPUB <Fleche />
+        </button>
+      )}
+      {fichier && <p className="y-meta">{fichier.name}</p>}
       {lien && fichier && (
-        <p className="small">
+        <p className="secondaire">
           <a href={lien} download={fichier.name}>
             Télécharger {fichier.name}
           </a>
         </p>
       )}
-      {erreur && <p className="error">{erreur}</p>}
+      {erreur && <Erreur>{erreur}</Erreur>}
     </section>
   )
 }

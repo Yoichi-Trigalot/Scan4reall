@@ -2,10 +2,13 @@ import { useState, type ChangeEvent } from 'react'
 import { saveTextes, type TexteBrut, type Tome } from './db'
 import { attach, parseOcr, type ImportReport } from './ocrImport'
 import type { Page } from './pages'
+import { Aide, Erreur, TitreSection } from './ui'
+import { useConfirmer } from './confirmer'
 
-type Props = { tome: Tome; pages: Page[]; textes: Map<number, TexteBrut>; onImported: () => void }
+type Props = { n: number; tome: Tome; pages: Page[]; textes: Map<number, TexteBrut>; onImported: () => void }
 
-export default function ImportView({ tome, pages, textes: existants, onImported }: Props) {
+export default function ImportView({ n, tome, pages, textes: existants, onImported }: Props) {
+  const confirmer = useConfirmer()
   const [report, setReport] = useState<ImportReport>()
   const [error, setError] = useState('')
 
@@ -25,7 +28,12 @@ export default function ImportView({ tome, pages, textes: existants, onImported 
       const corriges = textes.filter((t) => existants.get(t.rang)?.texteOcr !== undefined)
       if (
         corriges.length > 0 &&
-        !confirm(`${corriges.length} Page(s) corrigée(s) à la main seront remplacées par ce nouvel OCR. Continuer ?`)
+        !(await confirmer({
+          titre: 'Remplacer les corrections ?',
+          message: `${corriges.length} Page${corriges.length > 1 ? 's corrigées' : ' corrigée'} à la main ${corriges.length > 1 ? 'seront remplacées' : 'sera remplacée'} par ce nouvel OCR.`,
+          action: 'Remplacer',
+          danger: true,
+        }))
       ) {
         return
       }
@@ -40,21 +48,23 @@ export default function ImportView({ tome, pages, textes: existants, onImported 
   }
 
   return (
-    <div className="import">
-      <h2>Importer le texte OCR</h2>
-      <label className="file-button">
-        Choisir le ou les fichiers .txt
-        <input type="file" accept=".txt,text/plain" multiple onChange={onFiles} />
-      </label>
+    <section>
+      <TitreSection n={n}>Importer le texte OCR</TitreSection>
+      <div className="actions">
+        <label className="y-btn">
+          Choisir les fichiers .txt
+          <input type="file" accept=".txt,text/plain" multiple onChange={onFiles} />
+        </label>
+      </div>
       {report && (
-        <p className="muted small">
+        <Aide>
           {report.importes} Page{report.importes > 1 ? 's' : ''} importée{report.importes > 1 ? 's' : ''}
           {report.vides > 0 && `, dont ${report.vides} sans texte`}
           {report.autreTome > 0 && ` · ${report.autreTome} ignorée(s) : autre tome`}
           {report.rangInconnu > 0 && ` · ${report.rangInconnu} ignorée(s) : Rang absent de ce tome`}
-        </p>
+        </Aide>
       )}
-      {error && <p className="error">{error}</p>}
-    </div>
+      {error && <Erreur>{error}</Erreur>}
+    </section>
   )
 }

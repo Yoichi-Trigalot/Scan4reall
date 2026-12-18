@@ -19,9 +19,5 @@ export default function PageImage({ page }: { page: Page }) {
     }
   }, [page])
 
-  return (
-    <div className="page-viewer">
-      <canvas ref={canvasRef} />
-    </div>
-  )
+  return <canvas ref={canvasRef} />
 }

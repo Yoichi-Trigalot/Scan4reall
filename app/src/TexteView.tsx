@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import type { TexteBrut } from './db'
+import { pluriel } from './format'
 import { estSuspect, pageIllisible, type Connu, type Nettoyage } from './nettoyage'
+import { Aide, Note } from './ui'
 
 type Props = { rang: number; texte: TexteBrut; nettoyage?: Nettoyage; connu?: Connu }
 
 export default function TexteView({ rang, texte, nettoyage, connu }: Props) {
   const [brut, setBrut] = useState(false)
 
-  if (texte.ignoree) return <p className="muted small">Page ignorée : exclue du texte et de l’EPUB.</p>
-  if (!texte.texte) return <p className="muted small">OCR vide.</p>
+  if (texte.ignoree) return <Aide>Page ignorée : exclue du texte et de l’EPUB.</Aide>
+  if (!texte.texte) return <Aide>OCR vide.</Aide>
 
   // Paragraphs touching this Page, reduced to the part printed on it
   const paragraphes = (nettoyage?.paragraphes ?? [])
@@ -29,41 +31,39 @@ export default function TexteView({ rang, texte, nettoyage, connu }: Props) {
     : 0
 
   return (
-    <div className="ocr-text">
-      <div className="row texte-entete">
-        <span className="muted small">
+    <>
+      <div className="texte-entete">
+        <span className="y-legende">
           {folio ? `Folio ${folio}` : 'Pas de folio'}
-          {connu && !brut && ` · ${nbSuspects} Mot${nbSuspects > 1 ? 's' : ''} suspect${nbSuspects > 1 ? 's' : ''}`}
+          {connu && !brut && ` · ${pluriel(nbSuspects, 'Mot suspect', 'Mots suspects')}`}
         </span>
-        <button className="link small" onClick={() => setBrut(!brut)}>
-          {brut ? 'Voir le texte nettoyé' : 'Voir le texte brut'}
+        <button className="y-link" onClick={() => setBrut(!brut)}>
+          {brut ? 'Texte nettoyé' : 'Texte brut'}
         </button>
       </div>
       {connu && pageIllisible(texte.texte, connu) && (
-        <p className="warning small">
-          Page probablement illisible (texte du verso vu par transparence ?) : à ignorer lors de la vérification.
-        </p>
+        <Note>Page probablement illisible (texte du verso vu par transparence) : à ignorer lors de la vérification.</Note>
       )}
-      {brut || !nettoyage ? (
-        <pre>{texte.texte}</pre>
-      ) : (
-        <div className="nettoye">
-          {paragraphes.map((p, i) =>
+      <div className="y-card texte">
+        {brut || !nettoyage ? (
+          <pre>{texte.texte}</pre>
+        ) : (
+          paragraphes.map((p, i) =>
             p.titre ? (
               <h3 key={i}>
                 <Surligne texte={p.texte} connu={connu} />
               </h3>
             ) : (
-            <p key={i}>
-              {p.suite && <span className="muted">… </span>}
-              <Surligne texte={p.texte} connu={connu} />
-              {p.continue && <span className="muted"> …</span>}
-            </p>
+              <p key={i}>
+                {p.suite && <span className="suite">… </span>}
+                <Surligne texte={p.texte} connu={connu} />
+                {p.continue && <span className="suite"> …</span>}
+              </p>
             ),
-          )}
-        </div>
-      )}
-    </div>
+          )
+        )}
+      </div>
+    </>
   )
 }
 

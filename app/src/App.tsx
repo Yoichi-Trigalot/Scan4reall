@@ -1,3 +1,4 @@
+import { Trash } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { restoreSnapshot, type Snapshot } from './db'
 import Home from './Home'
@@ -48,9 +49,14 @@ function App() {
       {view.kind === 'verification' && <VerificationScreen tomeId={view.tomeId} navigate={setView} />}
 
       {undo && (
-        <div className="toast" role="status">
-          <span>{undo.message}</span>
-          <button onClick={onUndo}>Annuler</button>
+        <div className="y-toasts">
+          <div className="y-toast" role="status">
+            <Trash weight="light" aria-hidden />
+            <span className="y-toast__text">{undo.message}</span>
+            <button className="y-toast__action" onClick={onUndo}>
+              Annuler
+            </button>
+          </div>
         </div>
       )}
     </main>

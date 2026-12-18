@@ -3,9 +3,11 @@ import { addCorrection, ajouterAuLexique, saveTextes, type Correction, type Seri
 import type { Nettoyage } from './nettoyage'
 import type { Page } from './pages'
 import { appliquerResultat, relectureVersJson, resultatDepuisJson, type RapportRelecture } from './relecture'
+import { Aide, Erreur, TitreSection } from './ui'
 import type { MotSuspect, PageARevoir } from './verification'
 
 type Props = {
+  n: number
   serie: Serie
   tome: Tome
   pages: Page[]
@@ -64,35 +66,37 @@ export default function RelectureSection(props: Props) {
 
   return (
     <section>
-      <h2>Relecture par Claude</h2>
-      <p className="muted small">
-        Exporte le texte du tome et les photos des Pages (Envoyer au raccourci OCR, puis Enregistrer dans Fichiers),
-        donne-les à Claude, puis importe son résultat. Tout ce qu’il ajoute se défait ici.
-      </p>
-      <div className="actions">
-        <button onClick={exporter} disabled={!nettoyage}>
-          Exporter le texte pour Claude
-        </button>
-        <label className="file-button secondary">
-          Importer le résultat
-          <input type="file" accept=".json,application/json" onChange={importer} />
-        </label>
+      <TitreSection n={props.n}>Relecture par Claude</TitreSection>
+      <div className="y-card formulaire">
+        <p className="secondaire y-muted">
+          Exporter le texte du tome et les photos des Pages (Envoyer au raccourci OCR, puis Enregistrer dans Fichiers),
+          les donner à Claude, puis importer son résultat. Tout ce qu’il ajoute se défait ici.
+        </p>
+        <div className="actions">
+          <button className="y-btn" onClick={exporter} disabled={!nettoyage}>
+            Exporter pour Claude
+          </button>
+          <label className="y-btn">
+            Importer le résultat
+            <input type="file" accept=".json,application/json" onChange={importer} />
+          </label>
+        </div>
+        {lien && (
+          <p className="secondaire">
+            <a href={lien.url} download={lien.nom}>
+              Télécharger {lien.nom}
+            </a>
+          </p>
+        )}
+        {rapport && (
+          <Aide>
+            {rapport.mots} mot(s) au Lexique · {rapport.corrections} Correction(s) · {rapport.textes} Page(s)
+            retranscrite(s)
+            {rapport.rejetes > 0 && ` · ${rapport.rejetes} refusé(s) : Page absente ou Captures changées depuis l’export`}
+          </Aide>
+        )}
+        {erreur && <Erreur>{erreur}</Erreur>}
       </div>
-      {lien && (
-        <p className="small">
-          <a href={lien.url} download={lien.nom}>
-            Télécharger {lien.nom}
-          </a>
-        </p>
-      )}
-      {rapport && (
-        <p className="muted small">
-          {rapport.mots} mot(s) au Lexique · {rapport.corrections} Correction(s) · {rapport.textes} Page(s)
-          retranscrite(s)
-          {rapport.rejetes > 0 && ` · ${rapport.rejetes} refusé(s) : Page absente ou Captures changées depuis l’export`}
-        </p>
-      )}
-      {erreur && <p className="error">{erreur}</p>}
     </section>
   )
 }

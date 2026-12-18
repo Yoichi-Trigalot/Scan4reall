@@ -2,12 +2,13 @@ import { useState } from 'react'
 import type { ChapitreVue } from './chapitres'
 import { deleteChapitre, putChapitres, type Chapitre, type Tome } from './db'
 import { pageName } from './pages'
+import { Aide, TitreSection } from './ui'
 
-type Props = { tome: Tome; vues: ChapitreVue[]; onPage: (rang: number) => void; onChange: () => void }
+type Props = { n: number; tome: Tome; vues: ChapitreVue[]; onPage: (rang: number) => void; onChange: () => void }
 
-const STATUTS: Record<ChapitreVue['statut'], string> = { suggere: 'à confirmer', confirme: 'confirmé', rejete: 'rejeté' }
+const STATUTS: Record<ChapitreVue['statut'], string> = { suggere: 'À confirmer', confirme: 'Confirmé', rejete: 'Rejeté' }
 
-export default function ChapitresSection({ tome, vues, onPage, onChange }: Props) {
+export default function ChapitresSection({ n, tome, vues, onPage, onChange }: Props) {
   const [renommage, setRenommage] = useState<{ cle: string; titre: string }>()
 
   // Records or updates the decision on a chapter
@@ -29,84 +30,100 @@ export default function ChapitresSection({ tome, vues, onPage, onChange }: Props
 
   return (
     <section>
-      <h2>
-        Chapitres · {confirmes} confirmé{confirmes > 1 ? 's' : ''}, {aConfirmer.length} à confirmer
-      </h2>
-      {vues.length === 0 && <p className="muted">Aucun titre détecté pour l’instant.</p>}
+      <TitreSection n={n} aside={`${confirmes} / ${vues.length} confirmés`}>
+        Chapitres
+      </TitreSection>
+      {vues.length === 0 && <Aide>Aucun titre détecté pour l’instant.</Aide>}
       {aConfirmer.length > 1 && (
-        <button
-          className="link"
-          onClick={async () => {
-            await putChapitres(
-              aConfirmer.map((v) => ({
-                tomeId: tome.id,
-                suggestion: v.cle,
-                rang: v.rang,
-                titre: v.titre,
-                niveau: v.niveau,
-                statut: 'confirme' as const,
-              })),
-            )
-            onChange()
-          }}
-        >
-          Tout confirmer
-        </button>
+        <div className="actions">
+          <button
+            className="y-link"
+            onClick={async () => {
+              await putChapitres(
+                aConfirmer.map((v) => ({
+                  tomeId: tome.id,
+                  suggestion: v.cle,
+                  rang: v.rang,
+                  titre: v.titre,
+                  niveau: v.niveau,
+                  statut: 'confirme' as const,
+                })),
+              )
+              onChange()
+            }}
+          >
+            Tout confirmer ({aConfirmer.length})
+          </button>
+        </div>
       )}
-      <ul className="list chapitres">
-        {vues.map((v) => (
-          <li key={v.cle} className={`chapitre ${v.statut}`}>
-            <div className="row chapitre-ligne">
-              <span className={v.niveau === 2 ? 'niveau-2' : undefined}>
-                {renommage?.cle === v.cle ? null : v.titre}
-              </span>
-              <span className="muted small">{STATUTS[v.statut]}</span>
-            </div>
-            {renommage?.cle === v.cle && (
-              <form
-                className="row"
-                onSubmit={async (e) => {
-                  e.preventDefault()
-                  if (renommage.titre.trim()) await decider(v, { titre: renommage.titre.trim(), statut: 'confirme' })
-                  setRenommage(undefined)
-                }}
-              >
-                <input autoFocus value={renommage.titre} onChange={(e) => setRenommage({ cle: v.cle, titre: e.target.value })} />
-                <button type="submit" className="primary">OK</button>
-              </form>
-            )}
-            <div className="row chapitre-actions">
-              <button className="link small" onClick={() => onPage(v.rang)}>
-                {pageName(tome.numero, v.rang)}
-              </button>
-              {v.statut !== 'confirme' && (
-                <button className="link small" onClick={() => decider(v, { statut: 'confirme' })}>
-                  Confirmer
-                </button>
-              )}
-              {v.statut !== 'rejete' && !(v.decision && !v.decision.suggestion) && (
-                <button className="link small" onClick={() => decider(v, { statut: 'rejete' })}>
-                  Rejeter
-                </button>
-              )}
-              <button className="link small" onClick={() => setRenommage({ cle: v.cle, titre: v.titre })}>
-                Renommer
-              </button>
-              {v.decision && !v.decision.suggestion && (
-                <button
-                  className="link small"
-                  onClick={async () => {
-                    await deleteChapitre(v.decision!.id)
-                    onChange()
+      {vues.length > 0 && (
+        <ul className="y-list">
+          {vues.map((v) => (
+            <li key={v.cle} className={`chapitre ${v.statut}`}>
+              <div className="chapitre-ligne">
+                <span className={`chapitre-titre ${v.niveau === 2 ? 'niveau-2' : ''}`}>
+                  {renommage?.cle === v.cle ? null : v.titre}
+                </span>
+                <span className={`y-badge ${v.statut === 'confirme' ? 'y-badge--ink' : ''}`}>{STATUTS[v.statut]}</span>
+              </div>
+              {renommage?.cle === v.cle && (
+                <form
+                  className="form-ligne"
+                  onSubmit={async (e) => {
+                    e.preventDefault()
+                    if (renommage.titre.trim()) await decider(v, { titre: renommage.titre.trim(), statut: 'confirme' })
+                    setRenommage(undefined)
                   }}
                 >
-                  Supprimer
-                </button>
+                  <label className="y-fieldset">
+                    <span className="y-label">Titre du chapitre</span>
+                    <input
+                      className="y-field"
+                      autoFocus
+                      value={renommage.titre}
+                      onChange={(e) => setRenommage({ cle: v.cle, titre: e.target.value })}
+                    />
+                  </label>
+                  <button type="submit" className="y-btn y-btn--ink">
+                    Renommer
+                  </button>
+                </form>
               )}
-            </div>
-          </li>
-        ))}
-      </ul>
+              <div className="actions">
+                <button className="y-link code" onClick={() => onPage(v.rang)}>
+                  {pageName(tome.numero, v.rang)}
+                </button>
+                {v.statut !== 'confirme' && (
+                  <button className="y-link" onClick={() => decider(v, { statut: 'confirme' })}>
+                    Confirmer
+                  </button>
+                )}
+                {v.statut !== 'rejete' && !(v.decision && !v.decision.suggestion) && (
+                  <button className="y-link" onClick={() => decider(v, { statut: 'rejete' })}>
+                    Rejeter
+                  </button>
+                )}
+                {renommage?.cle !== v.cle && (
+                  <button className="y-link" onClick={() => setRenommage({ cle: v.cle, titre: v.titre })}>
+                    Renommer
+                  </button>
+                )}
+                {v.decision && !v.decision.suggestion && (
+                  <button
+                    className="y-link y-link--err"
+                    onClick={async () => {
+                      await deleteChapitre(v.decision!.id)
+                      onChange()
+                    }}
+                  >
+                    Supprimer
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }

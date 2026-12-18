@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
-        // The dictionary (~1.8 MB) must work offline, while travelling
-        globPatterns: ['**/*.{js,css,html,png,svg,txt}'],
+        // The dictionary (~1.8 MB) and the fonts must work offline, while travelling
+        globPatterns: ['**/*.{js,css,html,png,svg,txt,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
       manifest: {
@@ -20,8 +20,8 @@ export default defineConfig({
         description: 'Numérisation fidèle de livres papier pour liseuse',
         lang: 'fr',
         display: 'standalone',
-        background_color: '#1f2a44',
-        theme_color: '#1f2a44',
+        background_color: '#f6f5f1',
+        theme_color: '#f6f5f1',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
